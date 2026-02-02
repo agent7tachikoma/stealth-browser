@@ -33,6 +33,35 @@ Optional: Add API keys to `~/.openclaw/secrets/`
 - `captcha.json`: 2Captcha, Anti-Captcha, CapSolver keys
 - `proxies.json`: Rotating/residential proxy configs
 
+## Configuration Examples
+
+### Basic Headless Session
+```python
+from DrissionPage import ChromiumPage
+
+page = ChromiumPage()
+page.get("https://example.com")
+```
+
+### With Proxy
+```python
+from DrissionPage import ChromiumOptions
+
+options = ChromiumOptions()
+options.set_proxy("socks5://127.0.0.1:1080")
+page = ChromiumPage(options)
+```
+
+### Save/Load Session
+```python
+# Save cookies + localStorage
+page.cookies.save("~/.openclaw/browser-sessions/site.json")
+
+# Load in new session
+page.cookies.load("~/.openclaw/browser-sessions/site.json")
+page.get("https://site.com")  # Already logged in
+```
+
 ## Core Scripts
 
 | Script | Purpose |
@@ -79,7 +108,11 @@ Attempts logged to: `~/.openclaw/browser-sessions/attempts.json`
 
 ## Test Stealth
 
+Run these to verify stealth is working:
+
 ```bash
 python scripts/stealth_session.py -u "https://bot.sannysoft.com"
 python scripts/stealth_session.py -u "https://nowsecure.nl"
+python scripts/stealth_session.py -u "https://arh.antoinevastel.com/bots/areyouheadless"
+python scripts/stealth_session.py -u "https://pixelscan.net"
 ```

@@ -2,6 +2,8 @@
 
 For sites requiring manual login or CAPTCHA solving.
 
+> **⚠️ Requires GUI:** Headed mode only works on systems with a display (desktop/laptop). On headless servers/VPS without X11/Wayland, use `--headless` mode only or tunnel the browser via SSH X11 forwarding.
+
 ## Login Workflow
 
 ```bash
