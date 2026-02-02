@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-智能登录脚本 - 先静默尝试，失败再显示窗口
-支持断点续传和错误恢复
+Smart Login Script - Try headless first, show window on failure
+Supports resume from breakpoint and error recovery
 """
 from DrissionPage import ChromiumPage, ChromiumOptions
 import time
@@ -10,16 +10,16 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
-SESSIONS_DIR = Path.home() / '.clawdbot' / 'browser-sessions'
-ATTEMPTS_LOG = Path.home() / '.clawdbot' / 'browser-sessions' / 'attempts.json'
+SESSIONS_DIR = Path.home() / '.openclaw' / 'browser-sessions'
+ATTEMPTS_LOG = Path.home() / '.openclaw' / 'browser-sessions' / 'attempts.json'
 
-# 设置输出编码
+# Set output encoding
 if sys.platform == 'win32':
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 def log_attempt(url, success, method, notes=''):
-    """记录尝试过的网站"""
+    """Log attempted websites"""
     SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
     attempts = []
     if ATTEMPTS_LOG.exists():
@@ -35,7 +35,7 @@ def log_attempt(url, success, method, notes=''):
     ATTEMPTS_LOG.write_text(json.dumps(attempts, indent=2, ensure_ascii=False))
 
 def get_browser(headless=True):
-    """获取浏览器实例"""
+    """Get browser instance"""
     options = ChromiumOptions()
     if headless:
         options.headless()
@@ -50,13 +50,13 @@ def get_browser(headless=True):
     return ChromiumPage(options)
 
 def save_session(page, name):
-    """保存session"""
+    """Save session"""
     SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
     session_data = {
         'name': name,
         'url': page.url,
         'title': page.title,
-        'cookies': dict(page.cookies()),  # 用dict()转换
+        'cookies': dict(page.cookies()),  # Convert using dict()
         'timestamp': time.time()
     }
     path = SESSIONS_DIR / f'{name}.json'
@@ -65,7 +65,7 @@ def save_session(page, name):
     return path
 
 def load_session(page, name):
-    """加载session"""
+    """Load session"""
     path = SESSIONS_DIR / f'{name}.json'
     if not path.exists():
         return False
@@ -79,12 +79,12 @@ def load_session(page, name):
 
 def smart_login(url, session_name, account=None, password=None):
     """
-    智能登录 - 先静默尝试，失败再显示窗口
+    Smart login - Try headless first, show window on failure
     """
-    print(f'=== 登录 {url} ===')
+    print(f'=== Login to {url} ===')
     
-    # 第一步：静默尝试加载已有session
-    print('1. 尝试静默加载已有session...')
+    # Step 1: Try loading existing session silently
+    print('1. Trying to load existing session silently...')
     page = get_browser(headless=True)
     try:
         page.get(url)
@@ -93,27 +93,27 @@ def smart_login(url, session_name, account=None, password=None):
         if load_session(page, session_name):
             page.refresh()
             time.sleep(3)
-            # 检查是否登录成功（简单检查：不在登录页）
+            # Check if login successful (simple check: not on login page)
             if 'login' not in page.url.lower() and 'passport' not in page.url.lower():
-                print('已有session有效，登录成功！')
+                print('Existing session valid, login successful!')
                 log_attempt(url, True, 'headless', 'session_reuse')
                 return page
         
-        print('无有效session')
+        print('No valid session found')
     except Exception as e:
-        print(f'静默尝试失败: {e}')
+        print(f'Silent attempt failed: {e}')
     finally:
         page.quit()
     
-    # 第二步：如果有账号密码，尝试静默登录
+    # Step 2: If account and password provided, try silent auto-login
     if account and password:
-        print('2. 尝试静默自动登录...')
+        print('2. Trying silent auto-login...')
         page = get_browser(headless=True)
         try:
             page.get(url)
             time.sleep(3)
             
-            # 找输入框
+            # Find input fields
             inputs = page.eles('tag:input')
             text_input = None
             pwd_input = None
@@ -133,7 +133,7 @@ def smart_login(url, session_name, account=None, password=None):
                 pwd_input.input(password)
                 time.sleep(0.3)
                 
-                # 找登录按钮并点击
+                # Find login button and click
                 btn = page.ele('tag:button') or page.ele('.btn') or page.ele('[type=submit]')
                 if btn:
                     try:
@@ -143,26 +143,26 @@ def smart_login(url, session_name, account=None, password=None):
                 
                 time.sleep(5)
                 
-                # 检查是否成功
+                # Check if successful
                 if 'login' not in page.url.lower() and 'passport' not in page.url.lower():
-                    print('静默登录成功！')
+                    print('Silent login successful!')
                     save_session(page, session_name)
                     log_attempt(url, True, 'headless', 'auto_login')
                     return page
                 else:
-                    print('可能需要验证码，切换到显示模式')
+                    print('May need CAPTCHA, switching to visible mode')
         except Exception as e:
-            print(f'静默登录失败: {e}')
+            print(f'Silent login failed: {e}')
         finally:
             page.quit()
     
-    # 第三步：显示窗口让用户手动操作
-    print('3. 打开浏览器窗口，请手动登录...')
+    # Step 3: Show window for manual operation
+    print('3. Opening browser window, please login manually...')
     page = get_browser(headless=False)
     try:
         page.get(url)
         
-        # 如果有账号密码，先填入
+        # If account and password provided, fill them in first
         if account and password:
             time.sleep(3)
             inputs = page.eles('tag:input')
@@ -175,40 +175,40 @@ def smart_login(url, session_name, account=None, password=None):
                     inp.clear()
                     inp.input(password)
             
-            # 点击登录按钮
+            # Click login button
             time.sleep(0.5)
             btns = page.eles('tag:button')
             for btn in btns:
                 txt = btn.text.lower() if btn.text else ''
-                if '登录' in txt or 'login' in txt or '登入' in txt:
+                if 'login' in txt or 'sign in' in txt:
                     try:
                         page.run_js('arguments[0].click()', btn)
-                        print('已自动点击登录按钮')
+                        print('Auto-clicked login button')
                     except:
                         pass
                     break
         
-        # 等待登录完成
-        print('等待登录完成...(检测到跳转后自动保存)')
+        # Wait for login to complete
+        print('Waiting for login to complete... (auto-save after redirect detected)')
         original_url = page.url
-        for i in range(120):  # 最多等2分钟
+        for i in range(120):  # Wait up to 2 minutes
             time.sleep(1)
             current = page.url
             if 'login' not in current.lower() and 'passport' not in current.lower():
                 if current != original_url:
-                    print('检测到登录成功！')
-                    time.sleep(2)  # 等cookie写入
+                    print('Login success detected!')
+                    time.sleep(2)  # Wait for cookies to be written
                     break
             if i % 15 == 0 and i > 0:
-                print(f'等待中... {i}秒')
+                print(f'Waiting... {i} seconds')
         
         save_session(page, session_name)
         log_attempt(url, True, 'headed', 'manual_login')
-        print('登录完成，session已保存')
+        print('Login complete, session saved')
         return page
         
     except Exception as e:
-        print(f'错误: {e}')
+        print(f'Error: {e}')
         log_attempt(url, False, 'headed', str(e))
         page.quit()
         return None

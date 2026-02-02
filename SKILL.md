@@ -13,51 +13,51 @@ When user asks to login to any website:
 
 1. **Open in headed mode** (visible browser for manual login):
 ```bash
-python scripts/stealth_session.py -u "https://target.com/login" -s sitename --headed
+python scripts/stealth_session.py -u "{LOGIN_URL}" -s sitename --headed
 ```
 
 2. **User logs in manually** in the visible browser
 
 3. **Save session** after login confirmed:
 ```bash
-python scripts/stealth_session.py -u "https://target.com" -s sitename --headed --save
+python scripts/stealth_session.py -u "{TARGET_URL}" -s sitename --headed --save
 ```
 
 4. **Future use** - load saved session (headless):
 ```bash
-python scripts/stealth_session.py -u "https://target.com" -s sitename --load
+python scripts/stealth_session.py -u "{TARGET_URL}" -s sitename --load
 ```
 
-Sessions stored in: `~/.clawdbot/browser-sessions/<sitename>.json`
+Sessions stored in: `~/.openclaw/browser-sessions/<sitename>.json`
 
-## 执行策略 (IMPORTANT)
+## Execution Strategy (IMPORTANT)
 
-### 1. 先静默后显示
-- 优先使用 headless 模式静默尝试
-- 如果失败或需要验证码，再切换到 headed 显示模式
-- 避免打扰用户操作
+### 1. Silent First, Visible on Failure
+- Prioritize headless mode for silent attempts
+- Switch to headed visible mode only if failed or CAPTCHA required
+- Avoid interrupting user operations
 
-### 2. 断点续传
-长任务使用 `task_runner.py` 管理状态：
+### 2. Resume from Breakpoint
+Use `task_runner.py` to manage long task state:
 ```python
 from task_runner import TaskRunner
 task = TaskRunner('my_task')
 task.set_total(100)
 for i in items:
     if task.is_completed(i):
-        continue  # 跳过已完成
-    # 处理...
+        continue  # Skip completed
+    # Process...
     task.mark_completed(i)
 task.finish()
 ```
 
-### 3. 超时处理
-- 默认单页超时: 30秒
-- 长任务每50项保存一次进度
-- 失败自动重试3次
+### 3. Timeout Handling
+- Default page timeout: 30 seconds
+- Save progress every 50 items for long tasks
+- Auto-retry 3 times on failure
 
-### 4. 记录尝试
-所有登录尝试记录在: `~/.clawdbot/browser-sessions/attempts.json`
+### 4. Attempt Logging
+All login attempts logged to: `~/.openclaw/browser-sessions/attempts.json`
 
 ## Architecture
 
@@ -66,7 +66,8 @@ task.finish()
 │                  Stealth Browser                     │
 ├─────────────────────────────────────────────────────┤
 │  Layer 1: Anti-Detection Engine                      │
-│  - puppeteer-extra-plugin-stealth                   │
+│  - undetected-chromedriver                          │
+│  - DrissionPage                                     │
 │  - Browser fingerprint spoofing                     │
 │  - WebGL/Canvas/Audio fingerprint masking           │
 ├─────────────────────────────────────────────────────┤
@@ -89,17 +90,21 @@ task.finish()
 
 ## Setup
 
-### Install Core Dependencies
+### Install Dependencies
 
+**Option 1: Using requirements.txt (Recommended)**
 ```bash
-npm install -g puppeteer-extra puppeteer-extra-plugin-stealth
-npm install -g playwright
-pip install undetected-chromedriver DrissionPage
+pip install -r requirements.txt
+```
+
+**Option 2: Manual installation**
+```bash
+pip install undetected-chromedriver DrissionPage requests cloudscraper
 ```
 
 ### Optional: CAPTCHA Solvers
 
-Store API keys in `~/.clawdbot/secrets/captcha.json`:
+Store API keys in `~/.openclaw/secrets/captcha.json`:
 ```json
 {
   "2captcha": "YOUR_2CAPTCHA_KEY",
@@ -110,12 +115,12 @@ Store API keys in `~/.clawdbot/secrets/captcha.json`:
 
 ### Optional: Proxy Configuration
 
-Store in `~/.clawdbot/secrets/proxies.json`:
+Store in `~/.openclaw/secrets/proxies.json`:
 ```json
 {
-  "rotating": "http://user:pass@proxy.provider.com:port",
-  "residential": ["socks5://ip1:port", "socks5://ip2:port"],
-  "datacenter": "http://dc-proxy:port"
+  "rotating": "http://{USERNAME}:{PASSWORD}@{PROXY_HOST}:{PORT}",
+  "residential": ["socks5://{USERNAME}:{PASSWORD}@{RESIDENTIAL_PROXY_1}:{PORT}", "socks5://{USERNAME}:{PASSWORD}@{RESIDENTIAL_PROXY_2}:{PORT}"],
+  "datacenter": "http://{USERNAME}:{PASSWORD}@{DATACENTER_PROXY}:{PORT}"
 }
 ```
 
@@ -130,33 +135,11 @@ from DrissionPage import ChromiumPage
 
 # Option A: undetected-chromedriver (Selenium-based)
 driver = uc.Chrome(headless=True, use_subprocess=True)
-driver.get("https://nowsecure.nl")  # Test anti-detection
+driver.get("{TEST_URL}")  # Test anti-detection
 
 # Option B: DrissionPage (faster, native Python)
 page = ChromiumPage()
-page.get("https://cloudflare-protected-site.com")
-```
-
-### 2. Stealth Session (Node.js)
-
-```javascript
-// scripts/stealth.mjs
-import puppeteer from 'puppeteer-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
-
-puppeteer.use(StealthPlugin());
-
-const browser = await puppeteer.launch({
-  headless: 'new',
-  args: [
-    '--disable-blink-features=AutomationControlled',
-    '--disable-dev-shm-usage',
-    '--no-sandbox'
-  ]
-});
-
-const page = await browser.newPage();
-await page.goto('https://bot.sannysoft.com'); // Verify stealth
+page.get("{PROTECTED_URL}")
 ```
 
 ## Core Operations
@@ -164,11 +147,8 @@ await page.goto('https://bot.sannysoft.com'); // Verify stealth
 ### Open Stealth Page
 
 ```bash
-# Using agent-browser with stealth profile
-agent-browser --profile ~/.stealth-profile open https://target.com
-
-# Or via script
-python scripts/stealth_open.py --url "https://target.com" --headless
+# Via script
+python scripts/stealth_session.py --url "{TARGET_URL}" --headless
 ```
 
 ### Bypass Cloudflare
@@ -178,7 +158,7 @@ python scripts/stealth_open.py --url "https://target.com" --headless
 from DrissionPage import ChromiumPage
 
 page = ChromiumPage()
-page.get("https://cloudflare-site.com")
+page.get("{CF_PROTECTED_URL}")
 # DrissionPage waits for CF challenge automatically
 
 # Manual wait if needed
@@ -194,7 +174,7 @@ docker run -d --name flaresolverr -p 8191:8191 ghcr.io/flaresolverr/flaresolverr
 # Request clearance
 curl -X POST http://localhost:8191/v1 \
   -H "Content-Type: application/json" \
-  -d '{"cmd":"request.get","url":"https://cf-protected.com","maxTimeout":60000}'
+  -d '{"cmd":"request.get","url":"{CF_PROTECTED_URL}","maxTimeout":60000}'
 ```
 
 ### Solve CAPTCHAs
@@ -258,7 +238,7 @@ import json
 import os
 from pathlib import Path
 
-SESSIONS_DIR = Path.home() / ".clawdbot" / "browser-sessions"
+SESSIONS_DIR = Path.home() / ".openclaw" / "browser-sessions"
 SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
 
 def save_cookies(driver, session_name):
@@ -311,7 +291,7 @@ options.set_user_agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/53
 page = ChromiumPage(options)
 
 # Navigate with CF bypass
-page.get("https://target-site.com")
+page.get("{TARGET_URL}")
 
 # Wait for any challenges
 page.wait.doc_loaded()
@@ -322,7 +302,7 @@ page.ele("@id=password").input("password123")
 page.ele("@type=submit").click()
 
 # Save session for reuse
-page.cookies.save("~/.clawdbot/browser-sessions/target-site.json")
+page.cookies.save("~/.openclaw/browser-sessions/target-site.json")
 ```
 
 ## Proxy Rotation
@@ -335,7 +315,7 @@ from pathlib import Path
 
 def get_proxy():
     """Get random proxy from pool"""
-    config = json.loads((Path.home() / ".clawdbot/secrets/proxies.json").read_text())
+    config = json.loads((Path.home() / ".openclaw/secrets/proxies.json").read_text())
     proxies = config.get("residential", [])
     return random.choice(proxies) if proxies else config.get("rotating")
 
@@ -382,27 +362,11 @@ stealth-browser/
 
 ```bash
 # Run these to verify stealth is working:
-python scripts/stealth_open.py --url "https://bot.sannysoft.com"
-python scripts/stealth_open.py --url "https://nowsecure.nl"
-python scripts/stealth_open.py --url "https://arh.antoinevastel.com/bots/areyouheadless"
-python scripts/stealth_open.py --url "https://pixelscan.net"
+python scripts/stealth_session.py --url "https://bot.sannysoft.com"
+python scripts/stealth_session.py --url "https://nowsecure.nl"
+python scripts/stealth_session.py --url "https://arh.antoinevastel.com/bots/areyouheadless"
+python scripts/stealth_session.py --url "https://pixelscan.net"
 ```
-
-## Integration with agent-browser
-
-For simple tasks, use agent-browser with a persistent profile:
-
-```bash
-# Create stealth profile once
-agent-browser --profile ~/.stealth-profile --headed open https://login-site.com
-# Login manually, then close
-
-# Reuse authenticated session (headless)
-agent-browser --profile ~/.stealth-profile snapshot
-agent-browser --profile ~/.stealth-profile click @e5
-```
-
-For Cloudflare or CAPTCHA-heavy sites, use Python scripts instead.
 
 ## Best Practices
 
@@ -411,4 +375,4 @@ For Cloudflare or CAPTCHA-heavy sites, use Python scripts instead.
 3. **Add random delays** between actions (100-500ms)
 4. **Use residential proxies** for sensitive targets
 5. **Save sessions** after successful login
-6. **Test on bot.sannysoft.com** before production use
+6. **Test on https://bot.sannysoft.com** before production use
