@@ -10,8 +10,8 @@ import sys
 import time
 from pathlib import Path
 
-SESSIONS_DIR = Path.home() / ".clawdbot" / "browser-sessions"
-SECRETS_DIR = Path.home() / ".clawdbot" / "secrets"
+SESSIONS_DIR = Path.home() / ".openclaw" / "browser-sessions"
+SECRETS_DIR = Path.home() / ".openclaw" / "secrets"
 
 
 def get_drissionpage(headless=True, proxy=None, user_agent=None):

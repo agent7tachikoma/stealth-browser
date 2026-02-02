@@ -13,7 +13,7 @@ from typing import Optional, List, Dict
 from dataclasses import dataclass
 from collections import defaultdict
 
-SECRETS_DIR = Path.home() / ".clawdbot" / "secrets"
+SECRETS_DIR = Path.home() / ".openclaw" / "secrets"
 
 
 @dataclass
@@ -186,16 +186,16 @@ def get_my_ip() -> str:
 def create_proxy_config_template():
     """Create template proxies.json"""
     template = {
-        "rotating": "http://user:pass@rotating-proxy.provider.com:port",
+        "rotating": "http://{USERNAME}:{PASSWORD}@{PROXY_HOST}:{PORT}",
         "residential": [
-            "socks5://user:pass@residential1.provider.com:port",
-            "socks5://user:pass@residential2.provider.com:port"
+            "socks5://{USERNAME}:{PASSWORD}@{RESIDENTIAL_PROXY_1}:{PORT}",
+            "socks5://{USERNAME}:{PASSWORD}@{RESIDENTIAL_PROXY_2}:{PORT}"
         ],
         "datacenter": [
-            "http://user:pass@dc1.provider.com:port",
-            "http://user:pass@dc2.provider.com:port"
+            "http://{USERNAME}:{PASSWORD}@{DATACENTER_PROXY_1}:{PORT}",
+            "http://{USERNAME}:{PASSWORD}@{DATACENTER_PROXY_2}:{PORT}"
         ],
-        "_comment": "Replace with your actual proxy credentials. Types: http, https, socks5"
+        "_comment": "Replace placeholders with your actual proxy credentials. Types: http, https, socks5"
     }
     
     SECRETS_DIR.mkdir(parents=True, exist_ok=True)

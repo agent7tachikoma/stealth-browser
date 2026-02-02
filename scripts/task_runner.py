@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-稳定任务执行器 - 支持断点续传、超时重试、进度保存
+Stable Task Runner - Supports resume from breakpoint, timeout retry, and progress saving
 """
 import json
 import time
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
-TASK_DIR = Path.home() / '.clawdbot' / 'tasks'
+TASK_DIR = Path.home() / '.openclaw' / 'tasks'
 TASK_DIR.mkdir(parents=True, exist_ok=True)
 
 class TaskRunner:
@@ -81,7 +81,7 @@ class TaskRunner:
 
 
 def run_with_timeout(cmd, timeout=60, task_name=None):
-    """运行命令，支持超时和重试"""
+    """Run command with timeout and retry support"""
     max_retries = 3
     for attempt in range(max_retries):
         try:
@@ -102,7 +102,7 @@ def run_with_timeout(cmd, timeout=60, task_name=None):
             }
         except subprocess.TimeoutExpired:
             if attempt < max_retries - 1:
-                print(f'超时，重试 {attempt + 2}/{max_retries}...')
+                print(f'Timeout, retrying {attempt + 2}/{max_retries}...')
                 time.sleep(2)
             else:
                 return {'success': False, 'error': 'timeout', 'stdout': '', 'stderr': ''}
@@ -111,7 +111,7 @@ def run_with_timeout(cmd, timeout=60, task_name=None):
 
 
 def list_tasks():
-    """列出所有任务状态"""
+    """List all task statuses"""
     tasks = []
     for f in TASK_DIR.glob('*_state.json'):
         try:
@@ -128,7 +128,7 @@ def list_tasks():
 
 
 def get_task_state(task_name):
-    """获取任务状态"""
+    """Get task state"""
     state_file = TASK_DIR / f'{task_name}_state.json'
     if state_file.exists():
         return json.loads(state_file.read_text(encoding='utf-8'))
@@ -136,22 +136,22 @@ def get_task_state(task_name):
 
 
 def clear_task(task_name):
-    """清除任务状态"""
+    """Clear task state"""
     state_file = TASK_DIR / f'{task_name}_state.json'
     log_file = TASK_DIR / f'{task_name}.log'
     if state_file.exists():
         state_file.unlink()
     if log_file.exists():
         log_file.unlink()
-    print(f'已清除任务: {task_name}')
+    print(f'Cleared task: {task_name}')
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         print('Usage:')
-        print('  python task_runner.py list         - 列出所有任务')
-        print('  python task_runner.py status <name> - 查看任务状态')
-        print('  python task_runner.py clear <name>  - 清除任务')
+        print('  python task_runner.py list         - List all tasks')
+        print('  python task_runner.py status <name> - View task status')
+        print('  python task_runner.py clear <name>  - Clear task')
         sys.exit(0)
     
     cmd = sys.argv[1]
@@ -159,19 +159,19 @@ if __name__ == '__main__':
     if cmd == 'list':
         tasks = list_tasks()
         if tasks:
-            print(f'{"任务名":<20} {"状态":<12} {"进度":<15} {"最后更新"}')
+            print(f'{"Task Name":<20} {"Status":<12} {"Progress":<15} {"Last Update"}')
             print('-' * 70)
             for t in tasks:
                 print(f"{t['name']:<20} {t['status']:<12} {t['progress']:<15} {t['last_update'] or 'N/A'}")
         else:
-            print('没有任务记录')
+            print('No task records')
     
     elif cmd == 'status' and len(sys.argv) > 2:
         state = get_task_state(sys.argv[2])
         if state:
             print(json.dumps(state, indent=2, ensure_ascii=False))
         else:
-            print('任务不存在')
+            print('Task does not exist')
     
     elif cmd == 'clear' and len(sys.argv) > 2:
         clear_task(sys.argv[2])
