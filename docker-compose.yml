@@ -1,0 +1,128 @@
+version: '3.8'
+
+services:
+  # Main stealth browser service (headless mode)
+  stealth-browser:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - CHROME_VERSION=${CHROME_VERSION:-120.0.6099.224}
+    image: stealth-browser:latest
+    container_name: stealth-browser
+    volumes:
+      # Persistent storage for sessions
+      - stealth-sessions:/sessions
+      # Optional: Mount local scripts for development
+      # - ./scripts:/app/scripts:ro
+    environment:
+      # Chrome version to use
+      - CHROME_VERSION=${CHROME_VERSION:-120.0.6099.224}
+      # Headless mode by default
+      - HEADLESS=true
+      # Sessions directory
+      - SESSIONS_DIR=/sessions
+      # Optional: CAPTCHA API keys (via env vars)
+      - CAPTCHA_2CAPITCHA=${CAPTCHA_2CAPITCHA:-}
+      - CAPTCHA_ANTICAPTCHA=${CAPTCHA_ANTICAPTCHA:-}
+      - CAPTCHA_CAPSOLVER=${CAPTCHA_CAPSOLVER:-}
+      # Optional: Proxy configuration
+      - PROXY_ROTATING=${PROXY_ROTATING:-}
+      # Display for headed mode (when using VNC profile)
+      - DISPLAY=${DISPLAY:-:99}
+    # Health check
+    healthcheck:
+      test: ["CMD", "python", "scripts/test_stealth.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # Keep container running
+    stdin_open: true
+    tty: true
+    # Default command runs test suite
+    command: ["--test"]
+    networks:
+      - stealth-network
+
+  # VNC service for headed mode (optional profile)
+  stealth-browser-vnc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - CHROME_VERSION=${CHROME_VERSION:-120.0.6099.224}
+    image: stealth-browser:latest
+    container_name: stealth-browser-vnc
+    profiles:
+      - vnc
+    volumes:
+      - stealth-sessions:/sessions
+    environment:
+      - CHROME_VERSION=${CHROME_VERSION:-120.0.6099.224}
+      - HEADLESS=false
+      - SESSIONS_DIR=/sessions
+      - DISPLAY=:99
+      - VNC_PASSWORD=${VNC_PASSWORD:-secret}
+      - VNC_PORT=5900
+      - CAPTCHA_2CAPITCHA=${CAPTCHA_2CAPITCHA:-}
+      - CAPTCHA_ANTICAPTCHA=${CAPTCHA_ANTICAPTCHA:-}
+      - CAPTCHA_CAPSOLVER=${CAPTCHA_CAPSOLVER:-}
+      - PROXY_ROTATING=${PROXY_ROTATING:-}
+    ports:
+      # VNC port for GUI access
+      - "5900:5900"
+    # Start Xvfb, Fluxbox, x11vnc, and keep container running
+    command: >
+      bash -c "
+        echo 'Starting Xvfb...' &&
+        Xvfb :99 -screen 0 1920x1080x24 > /dev/null 2>&1 &
+        sleep 2 &&
+        echo 'Starting window manager...' &&
+        fluxbox > /dev/null 2>&1 &
+        sleep 1 &&
+        echo 'Starting VNC server on port 5900...' &&
+        x11vnc -display :99 -forever -shared -rfbauth <(echo $$VNC_PASSWORD | x11vnc -storepasswd - /tmp/passwd) -rfbport 5900 > /dev/null 2>&1 &
+        echo 'VNC server ready. Connect with: vncviewer localhost:5900' &&
+        echo 'Password: $$VNC_PASSWORD' &&
+        # Run verification test
+        python scripts/test_stealth.py &&
+        # Keep container running
+        tail -f /dev/null
+      "
+    networks:
+      - stealth-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "5900"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # FlareSolverr for Cloudflare bypass (optional)
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    profiles:
+      - flaresolverr
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+    ports:
+      - "8191:8191"
+    networks:
+      - stealth-network
+
+# Named volumes for persistence
+volumes:
+  stealth-sessions:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${SESSIONS_HOST_PATH:-./sessions}
+
+# Networks
+networks:
+  stealth-network:
+    driver: bridge

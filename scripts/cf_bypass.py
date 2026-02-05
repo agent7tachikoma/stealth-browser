@@ -9,6 +9,10 @@ import time
 import requests
 from pathlib import Path
 
+from stealth_utils import (
+    random_user_agent, random_viewport_size, inject_stealth_js, human_like_delay
+)
+
 
 def bypass_cloudflare_drission(url: str, headless: bool = True, timeout: int = 30):
     """
@@ -23,14 +27,18 @@ def bypass_cloudflare_drission(url: str, headless: bool = True, timeout: int = 3
     if headless:
         options.headless()
     
+    width, height = random_viewport_size()
     options.set_argument('--disable-blink-features=AutomationControlled')
-    options.set_user_agent(
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-        'AppleWebKit/537.36 (KHTML, like Gecko) '
-        'Chrome/120.0.0.0 Safari/537.36'
-    )
+    options.set_argument('--disable-automation')
+    options.set_argument('--no-sandbox')
+    options.set_argument('--disable-dev-shm-usage')
+    options.set_argument('--disable-infobars')
+    options.set_argument('--ignore-certificate-errors')
+    options.set_argument(f'--window-size={width},{height}')
+    options.set_user_agent(random_user_agent())
     
     page = ChromiumPage(options)
+    inject_stealth_js(page, backend='drission')
     
     try:
         page.get(url)
@@ -40,13 +48,13 @@ def bypass_cloudflare_drission(url: str, headless: bool = True, timeout: int = 3
         while time.time() - start < timeout:
             # Check if still on challenge page
             if "challenge" in page.url.lower() or "cdn-cgi" in page.url.lower():
-                time.sleep(1)
+                human_like_delay(800, 1200)
                 continue
             
             # Check for common CF challenge indicators
             html = page.html.lower()
             if "checking your browser" in html or "please wait" in html:
-                time.sleep(1)
+                human_like_delay(800, 1200)
                 continue
             
             # Challenge passed
