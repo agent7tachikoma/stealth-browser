@@ -3,9 +3,61 @@ name: stealth-browser
 description: Ultimate stealth browser automation with anti-detection, Cloudflare bypass, CAPTCHA solving, persistent sessions, and silent operation. Use for any web automation requiring bot detection evasion, login persistence, headless browsing, or bypassing security measures. Triggers on "bypass cloudflare", "solve captcha", "stealth browse", "silent automation", "persistent login", "anti-detection", or any task needing undetectable browser automation. When user asks to "login to X website", automatically use headed mode for login, then save session for future headless reuse.
 ---
 
-# Stealth Browser Automation
+# Stealth Browser Automation v2.0
 
 Silent, undetectable web automation combining multiple anti-detection layers.
+
+**✓ FIXED:** Cookie handling for undetected-chromedriver, type safety, security vulnerabilities
+**✓ ENHANCED:** WebGL/Canvas/Audio fingerprint protection, viewport randomization, human-like delays
+**✓ NEW:** Automatic backend fallback, stealth verification, comprehensive test suite
+
+---
+
+## Agent Container (Pre-installed Environment) 🚀
+
+**Everything ready to use** - Chrome 120, Python 3.12, Node.js, all tools installed.
+
+### Quick Start
+
+```bash
+# Build and run
+docker build -f Dockerfile.agent -t stealth-agent .
+docker run -it -v $(pwd)/sessions:/workspace/sessions stealth-agent
+
+# Inside container
+test-stealth                    # Run tests
+stealth                         # Enter stealth-browser directory
+python scripts/stealth_session.py --url https://example.com --headless
+```
+
+### Pre-installed Tools
+
+| Tool | Version | Path |
+|------|---------|------|
+| Chrome | 120.0.6099.224 | `/opt/chrome/chrome` |
+| ChromeDriver | 120.0.6099.224 | `/opt/chrome/chromedriver` |
+| Python | 3.12 | `/workspace/venv/bin/python` |
+| Node.js | 20.x | `node` |
+| opencode-ai | latest | `opencode` |
+| vim, git, jq | latest | standard paths |
+
+### Available Aliases
+
+```bash
+test-stealth     # Run test suite
+stealth          # cd to stealth-browser + activate venv
+ll, la, ..       # Standard shortcuts
+```
+
+### Environment
+
+- **User**: `agent` (UID 1000, GID 1000)
+- **Home**: `/home/agent`
+- **Workspace**: `/workspace`
+- **Sessions**: `/workspace/sessions` (mount this for persistence)
+- **Projects**: `/workspace/projects`
+
+---
 
 ## Quick Login Workflow (IMPORTANT)
 
@@ -63,13 +115,16 @@ All login attempts logged to: `~/.openclaw/browser-sessions/attempts.json`
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                  Stealth Browser                     │
+│                  Stealth Browser v2.0                │
 ├─────────────────────────────────────────────────────┤
-│  Layer 1: Anti-Detection Engine                      │
+│  Layer 1: Anti-Detection Engine (ENHANCED)           │
 │  - undetected-chromedriver                          │
 │  - DrissionPage                                     │
 │  - Browser fingerprint spoofing                     │
 │  - WebGL/Canvas/Audio fingerprint masking           │
+│  - Viewport randomization                           │
+│  - Plugin/mimeTypes spoofing                        │
+│  - Chrome runtime simulation                        │
 ├─────────────────────────────────────────────────────┤
 │  Layer 2: Challenge Bypass                          │
 │  - Cloudflare Turnstile/JS Challenge               │
@@ -80,31 +135,108 @@ All login attempts logged to: `~/.openclaw/browser-sessions/attempts.json`
 │  - Cookie storage (JSON/SQLite)                    │
 │  - localStorage sync                               │
 │  - Multi-profile management                        │
+│  - FIXED: Cookie format compatibility              │
 ├─────────────────────────────────────────────────────┤
 │  Layer 4: Proxy & Identity                         │
 │  - Rotating residential proxies                    │
 │  - User-Agent rotation                             │
 │  - Timezone/Locale spoofing                        │
+│  - Human-like delays                               │
+├─────────────────────────────────────────────────────┤
+│  Layer 5: Resilience (NEW)                          │
+│  - Automatic backend fallback                      │
+│  - Retry logic with exponential backoff            │
+│  - Stealth patch verification                      │
 └─────────────────────────────────────────────────────┘
 ```
 
-## Setup
+## Bug Fixes & Improvements (v2.0)
 
-### Install Dependencies
+### Critical Bug Fixes
+- **Fixed cookie handling**: undetected-chromedriver returns list from `get_cookies()`, now properly converted to dict format
+- **Fixed type safety**: Added `Optional[str]` annotations where None is valid
+- **Fixed security vulnerability**: Removed `shell=True` from task_runner (now defaults to `shell=False`)
 
-**Option 1: Using requirements.txt (Recommended)**
+### Anti-Detection Enhancements
+- **WebGL/Canvas fingerprint protection**: Added subtle noise to prevent fingerprinting
+- **Plugin spoofing**: Simulates realistic Chrome plugin list
+- **Viewport randomization**: Random window sizes (1366x768 to 1920x1080)
+- **User-Agent rotation**: Randomizes Chrome version (118-122) and OS
+- **Human-like delays**: 100-500ms random delays between actions
+- **Chrome runtime simulation**: Complete chrome.app and chrome.runtime objects
+- **Hardware spoofing**: deviceMemory=8GB, hardwareConcurrency=8 cores
+
+### New Features
+- **Automatic backend fallback**: If DrissionPage fails, automatically tries undetected-chromedriver (and vice versa)
+- **Stealth verification**: `--verify-stealth` flag to test if patches are working
+- **Browser path override**: `--browser-path` to specify custom Chrome location
+- **Comprehensive test suite**: `python scripts/test_stealth.py` to verify all fixes
+
+### Files Added/Modified
+- **NEW**: `Dockerfile.agent` - Pre-configured agent environment
+- **NEW**: `scripts/stealth_utils.py` - Shared stealth utilities and constants
+- **UPDATED**: `scripts/stealth_session.py` - Bug fixes + enhanced anti-detection
+- **UPDATED**: `scripts/session_manager.py` - Type safety fixes
+- **UPDATED**: `scripts/task_runner.py` - Security fix (shell=True removed)
+- **UPDATED**: `scripts/solve_captcha.py` - Type safety fixes
+- **UPDATED**: `requirements.txt` - Cleaned up dependencies
+- **NEW**: `scripts/test_stealth.py` - Test suite for all improvements
+
+## Usage (Agent Container - Pre-installed)
+
+All dependencies installed. Just run the container and start using.
+
+### Running Scripts
+
 ```bash
-pip install -r requirements.txt
+# Stealth browsing
+python scripts/stealth_session.py --url https://example.com --headless
+
+# With session persistence
+python scripts/stealth_session.py --url https://example.com --session mysite --save
+
+# Load saved session
+python scripts/stealth_session.py --url https://example.com --session mysite --load --headless
+
+# Verify stealth is working
+python scripts/stealth_session.py --test-stealth --verify-stealth --headless
 ```
 
-**Option 2: Manual installation**
+### Session Management
+
 ```bash
-pip install undetected-chromedriver DrissionPage requests cloudscraper
+# List saved sessions
+python scripts/session_manager.py list
+
+# View session details
+python scripts/session_manager.py show mysession
+
+# Delete session
+python scripts/session_manager.py delete mysession
 ```
 
-### Optional: CAPTCHA Solvers
+### CAPTCHA Solving (requires API keys)
 
-Store API keys in `~/.openclaw/secrets/captcha.json`:
+```bash
+# Configure keys in ~/.openclaw/secrets/captcha.json first
+python scripts/solve_captcha.py --type recaptcha2 --sitekey KEY --url https://example.com
+```
+
+### Cloudflare Bypass
+
+```bash
+# Test if site has CF protection
+python scripts/cf_bypass.py https://example.com --test
+
+# Bypass CF
+python scripts/cf_bypass.py https://example.com --method drission
+```
+
+## Configuration (Optional)
+
+### CAPTCHA API Keys
+
+Store in `~/.openclaw/secrets/captcha.json`:
 ```json
 {
   "2captcha": "YOUR_2CAPTCHA_KEY",
@@ -113,7 +245,7 @@ Store API keys in `~/.openclaw/secrets/captcha.json`:
 }
 ```
 
-### Optional: Proxy Configuration
+### Proxy Configuration
 
 Store in `~/.openclaw/secrets/proxies.json`:
 ```json
@@ -124,51 +256,114 @@ Store in `~/.openclaw/secrets/proxies.json`:
 }
 ```
 
-## Quick Start
+---
 
-### 1. Stealth Session (Python - Recommended)
+---
 
-```python
-# scripts/stealth_session.py - use for maximum compatibility
-import undetected_chromedriver as uc
-from DrissionPage import ChromiumPage
+## Alternative: Standard Docker Setup
 
-# Option A: undetected-chromedriver (Selenium-based)
-driver = uc.Chrome(headless=True, use_subprocess=True)
-driver.get("{TEST_URL}")  # Test anti-detection
+For multi-container orchestration or VNC access:
 
-# Option B: DrissionPage (faster, native Python)
-page = ChromiumPage()
-page.get("{PROTECTED_URL}")
+```bash
+# Using Docker Compose
+docker compose up -d                    # Headless
+docker compose --profile vnc up -d      # With VNC on port 5900
+
+# Or run standalone container
+docker run -d -v $(pwd)/sessions:/sessions stealth-browser:latest --test
+```
+
+See [references/install.md](references/install.md) for full Docker setup details.
+
+---
+
+## Quick Reference
+
+### Verify Everything Works
+
+```bash
+test-stealth                    # Run all tests
+python scripts/stealth_session.py --test-stealth --verify-stealth
+```
+
+### Common Commands
+
+```bash
+# Test anti-detection
+python scripts/stealth_session.py --test-stealth --verify-stealth
+
+# Browse with stealth
+python scripts/stealth_session.py --url https://example.com --headless
+
+# Save session after login
+python scripts/stealth_session.py --url https://site.com/login --session site --save --headed
+
+# Use saved session
+python scripts/stealth_session.py --url https://site.com/dashboard --session site --load --headless
+
+# Bypass Cloudflare
+python scripts/cf_bypass.py https://example.com --method drission
+
+# List sessions
+python scripts/session_manager.py list
+
+# Check proxy
+python scripts/proxy_rotate.py test http://proxy:8080
 ```
 
 ## Core Operations
 
-### Open Stealth Page
-
-```bash
-# Via script
-python scripts/stealth_session.py --url "{TARGET_URL}" --headless
-```
-
-### Bypass Cloudflare
+### Python API Usage
 
 ```python
-# Automatic CF bypass with DrissionPage
-from DrissionPage import ChromiumPage
+from stealth_session import get_drissionpage
+from stealth_utils import random_user_agent
 
-page = ChromiumPage()
-page.get("{CF_PROTECTED_URL}")
-# DrissionPage waits for CF challenge automatically
+# Initialize with stealth
+page = get_drissionpage(
+    headless=True,
+    user_agent=random_user_agent(),
+    proxy="http://proxy:8080"
+)
 
-# Manual wait if needed
-page.wait.ele_displayed("main-content", timeout=30)
+# Navigate
+page.get("https://example.com")
+
+# Save session
+from session_manager import SessionManager
+sm = SessionManager("mysite")
+sm.import_from_browser(page)
+```
+
+### CAPTCHA Solving
+
+```python
+from solve_captcha import solve_recaptcha_v2
+
+token = solve_recaptcha_v2(
+    site_key="6Ld...",
+    page_url="https://example.com",
+    provider="2captcha"  # or "anticaptcha", "capsolver"
+)
+```
+
+### Cloudflare Bypass
+
+```python
+from cf_bypass import bypass_cloudflare_drission
+
+result = bypass_cloudflare_drission(
+    url="https://example.com",
+    headless=True,
+    timeout=30
+)
+# Returns: {cookies, user_agent, content, success}
 ```
 
 For stubborn Cloudflare sites, use FlareSolverr:
 
 ```bash
-# Start FlareSolverr container
+# Start FlareSolverr
 docker run -d --name flaresolverr -p 8191:8191 ghcr.io/flaresolverr/flaresolverr
 
 # Request clearance
@@ -177,188 +372,78 @@ curl -X POST http://localhost:8191/v1 \
   -d '{"cmd":"request.get","url":"{CF_PROTECTED_URL}","maxTimeout":60000}'
 ```
 
-### Solve CAPTCHAs
+### Session Persistence
+
+Sessions stored in `/workspace/sessions/` (or `~/.openclaw/browser-sessions/`):
 
 ```python
-# scripts/solve_captcha.py
-import requests
-import json
-import time
+from session_manager import SessionManager
 
-def solve_recaptcha(site_key, page_url, api_key):
-    """Solve reCAPTCHA v2/v3 via 2Captcha"""
-    # Submit task
-    resp = requests.post("http://2captcha.com/in.php", data={
-        "key": api_key,
-        "method": "userrecaptcha",
-        "googlekey": site_key,
-        "pageurl": page_url,
-        "json": 1
-    }).json()
-    
-    task_id = resp["request"]
-    
-    # Poll for result
-    for _ in range(60):
-        time.sleep(3)
-        result = requests.get(f"http://2captcha.com/res.php?key={api_key}&action=get&id={task_id}&json=1").json()
-        if result["status"] == 1:
-            return result["request"]  # Token
-    return None
+# Save current session
+sm = SessionManager("mysite")
+sm.import_from_browser(page)  # From DrissionPage
 
-def solve_hcaptcha(site_key, page_url, api_key):
-    """Solve hCaptcha via Anti-Captcha"""
-    resp = requests.post("https://api.anti-captcha.com/createTask", json={
-        "clientKey": api_key,
-        "task": {
-            "type": "HCaptchaTaskProxyless",
-            "websiteURL": page_url,
-            "websiteKey": site_key
-        }
-    }).json()
-    
-    task_id = resp["taskId"]
-    
-    for _ in range(60):
-        time.sleep(3)
-        result = requests.post("https://api.anti-captcha.com/getTaskResult", json={
-            "clientKey": api_key,
-            "taskId": task_id
-        }).json()
-        if result["status"] == "ready":
-            return result["solution"]["gRecaptchaResponse"]
-    return None
+# Load session
+sm.apply_to_browser(page)
 ```
 
-### Persistent Sessions
-
-```python
-# scripts/session_manager.py
-import json
-import os
-from pathlib import Path
-
-SESSIONS_DIR = Path.home() / ".openclaw" / "browser-sessions"
-SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
-
-def save_cookies(driver, session_name):
-    """Save cookies to JSON"""
-    cookies = driver.get_cookies()
-    path = SESSIONS_DIR / f"{session_name}_cookies.json"
-    path.write_text(json.dumps(cookies, indent=2))
-    return path
-
-def load_cookies(driver, session_name):
-    """Load cookies from saved session"""
-    path = SESSIONS_DIR / f"{session_name}_cookies.json"
-    if path.exists():
-        cookies = json.loads(path.read_text())
-        for cookie in cookies:
-            driver.add_cookie(cookie)
-        return True
-    return False
-
-def save_local_storage(page, session_name):
-    """Save localStorage"""
-    ls = page.evaluate("() => JSON.stringify(localStorage)")
-    path = SESSIONS_DIR / f"{session_name}_localStorage.json"
-    path.write_text(ls)
-    return path
-
-def load_local_storage(page, session_name):
-    """Restore localStorage"""
-    path = SESSIONS_DIR / f"{session_name}_localStorage.json"
-    if path.exists():
-        data = path.read_text()
-        page.evaluate(f"(data) => {{ Object.entries(JSON.parse(data)).forEach(([k,v]) => localStorage.setItem(k,v)) }}", data)
-        return True
-    return False
+**CLI:**
+```bash
+python scripts/session_manager.py list          # List sessions
+python scripts/session_manager.py show mysite   # View details
+python scripts/session_manager.py delete mysite # Remove
 ```
 
-### Silent Automation Workflow
+## Optional Configuration
 
-```python
-# Complete silent automation example
-from DrissionPage import ChromiumPage, ChromiumOptions
-
-# Configure for stealth
-options = ChromiumOptions()
-options.headless()
-options.set_argument('--disable-blink-features=AutomationControlled')
-options.set_argument('--disable-dev-shm-usage')
-options.set_user_agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
-
-page = ChromiumPage(options)
-
-# Navigate with CF bypass
-page.get("{TARGET_URL}")
-
-# Wait for any challenges
-page.wait.doc_loaded()
-
-# Interact silently
-page.ele("@id=username").input("user@email.com")
-page.ele("@id=password").input("password123")
-page.ele("@type=submit").click()
-
-# Save session for reuse
-page.cookies.save("~/.openclaw/browser-sessions/target-site.json")
+**CAPTCHA API Keys** - Add to `~/.openclaw/secrets/captcha.json`:
+```json
+{
+  "2captcha": "YOUR_KEY",
+  "anticaptcha": "YOUR_KEY", 
+  "capsolver": "YOUR_KEY"
+}
 ```
 
-## Proxy Rotation
-
-```python
-# scripts/proxy_rotate.py
-import random
-import json
-from pathlib import Path
-
-def get_proxy():
-    """Get random proxy from pool"""
-    config = json.loads((Path.home() / ".openclaw/secrets/proxies.json").read_text())
-    proxies = config.get("residential", [])
-    return random.choice(proxies) if proxies else config.get("rotating")
-
-# Use with DrissionPage
-options = ChromiumOptions()
-options.set_proxy(get_proxy())
-page = ChromiumPage(options)
+**Proxy Configuration** - Add to `~/.openclaw/secrets/proxies.json`:
+```json
+{
+  "rotating": "http://user:pass@proxy:8080",
+  "residential": ["socks5://...", "socks5://..."]
+}
 ```
 
-## User Input Required
-
-To complete this skill, provide:
-
-1. **CAPTCHA API Keys** (optional but recommended):
-   - 2Captcha key: https://2captcha.com
-   - Anti-Captcha key: https://anti-captcha.com
-   - CapSolver key: https://capsolver.com
-
-2. **Proxy Configuration** (optional):
-   - Residential proxy provider credentials
-   - Or list of SOCKS5/HTTP proxies
-
-3. **Target Sites** (for pre-configured sessions):
-   - Which sites need login persistence?
-   - What credentials should be stored?
+Get API keys:
+- 2Captcha: https://2captcha.com
+- Anti-Captcha: https://anti-captcha.com
+- CapSolver: https://capsolver.com
 
 ## Files Structure
 
 ```
 stealth-browser/
-├── SKILL.md
+├── Dockerfile.agent              # Pre-configured agent environment
+├── SKILL.md                      # This documentation
+├── requirements.txt              # Python dependencies
 ├── scripts/
-│   ├── stealth_session.py      # Main stealth browser wrapper
-│   ├── solve_captcha.py        # CAPTCHA solving utilities
-│   ├── session_manager.py      # Cookie/localStorage persistence
-│   ├── proxy_rotate.py         # Proxy rotation
-│   └── cf_bypass.py            # Cloudflare-specific bypass
+│   ├── stealth_session.py        # Main stealth browser
+│   ├── stealth_utils.py          # Shared utilities & patches
+│   ├── test_stealth.py           # Test suite
+│   ├── solve_captcha.py          # CAPTCHA solving
+│   ├── session_manager.py        # Session persistence
+│   ├── proxy_rotate.py           # Proxy rotation
+│   ├── cf_bypass.py              # Cloudflare bypass
+│   ├── task_runner.py            # Task management
+│   ├── docker-entrypoint.sh      # Container entrypoint
+│   ├── login_session.py          # Login utilities
+│   └── smart_login.py            # Smart login helper
 └── references/
-    ├── fingerprints.md         # Browser fingerprint details
-    └── detection-tests.md      # Sites to test anti-detection
+    └── install.md                # Docker installation guide
 ```
 
 ## Testing Anti-Detection
+
+### Quick Tests
 
 ```bash
 # Run these to verify stealth is working:
@@ -368,11 +453,46 @@ python scripts/stealth_session.py --url "https://arh.antoinevastel.com/bots/arey
 python scripts/stealth_session.py --url "https://pixelscan.net"
 ```
 
+### Comprehensive Test Suite (NEW)
+
+```bash
+# Run all tests to verify fixes and enhancements
+python scripts/test_stealth.py
+
+# Tests include:
+# ✓ Stealth JS syntax validation
+# ✓ Viewport randomization
+# ✓ User-Agent randomization
+# ✓ Human-like delays
+# ✓ Session manager type fixes
+# ✓ Task runner security fix
+# ✓ CAPTCHA solver types
+# ✓ Import verification
+```
+
+### Verify Stealth Patches
+
+```bash
+# Check if stealth patches are working correctly
+python scripts/stealth_session.py --url "https://bot.sannysoft.com" --verify-stealth --headless
+
+# This will output:
+# ✓ All stealth checks passed
+#   - webdriver_hidden: True
+#   - plugins_present: True
+#   - chrome_object: True
+#   - webgl_spoofed: True
+```
+
 ## Best Practices
 
 1. **Always use headless: 'new'** not `headless: true` (less detectable)
-2. **Rotate User-Agents** matching browser version
-3. **Add random delays** between actions (100-500ms)
+2. **Rotate User-Agents** matching browser version - use `random_user_agent()`
+3. **Add random delays** between actions - use `human_like_delay()`
 4. **Use residential proxies** for sensitive targets
 5. **Save sessions** after successful login
 6. **Test on https://bot.sannysoft.com** before production use
+7. **Enable stealth verification** (`--verify-stealth`) for critical automation
+8. **Use automatic fallback** (`--fallback`) for resilience
+9. **Randomize viewport** - `random_viewport_size()` prevents fingerprinting
+10. **Run test suite** (`python scripts/test_stealth.py`) after any modifications

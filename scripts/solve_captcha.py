@@ -8,6 +8,7 @@ import json
 import time
 import requests
 from pathlib import Path
+from typing import Optional
 
 SECRETS_DIR = Path.home() / ".openclaw" / "secrets"
 
@@ -20,7 +21,7 @@ def load_api_keys():
     return {}
 
 
-def solve_recaptcha_v2(site_key: str, page_url: str, invisible: bool = False, provider: str = None) -> str:
+def solve_recaptcha_v2(site_key: str, page_url: str, invisible: bool = False, provider: Optional[str] = None) -> str:
     """
     Solve reCAPTCHA v2
     
@@ -49,7 +50,7 @@ def solve_recaptcha_v2(site_key: str, page_url: str, invisible: bool = False, pr
     raise ValueError("No CAPTCHA API keys configured. Add keys to ~/.openclaw/secrets/captcha.json")
 
 
-def solve_recaptcha_v3(site_key: str, page_url: str, action: str = "verify", min_score: float = 0.7, provider: str = None) -> str:
+def solve_recaptcha_v3(site_key: str, page_url: str, action: str = "verify", min_score: float = 0.7, provider: Optional[str] = None) -> str:
     """
     Solve reCAPTCHA v3
     
@@ -87,7 +88,7 @@ def solve_recaptcha_v3(site_key: str, page_url: str, action: str = "verify", min
     raise ValueError("No reCAPTCHA v3 provider available")
 
 
-def solve_hcaptcha(site_key: str, page_url: str, provider: str = None) -> str:
+def solve_hcaptcha(site_key: str, page_url: str, provider: Optional[str] = None) -> str:
     """
     Solve hCaptcha
     
@@ -137,7 +138,7 @@ def solve_hcaptcha(site_key: str, page_url: str, provider: str = None) -> str:
     raise ValueError("No hCaptcha provider available")
 
 
-def solve_turnstile(site_key: str, page_url: str, provider: str = None) -> str:
+def solve_turnstile(site_key: str, page_url: str, provider: Optional[str] = None) -> str:
     """
     Solve Cloudflare Turnstile
     
@@ -340,6 +341,8 @@ if __name__ == "__main__":
     
     args = parser.parse_args()
     
+    token = None
+    
     try:
         if args.type == 'recaptcha2':
             token = solve_recaptcha_v2(args.sitekey, args.url, provider=args.provider)
@@ -349,8 +352,15 @@ if __name__ == "__main__":
             token = solve_hcaptcha(args.sitekey, args.url, provider=args.provider)
         elif args.type == 'turnstile':
             token = solve_turnstile(args.sitekey, args.url, provider=args.provider)
+        else:
+            print(f"Error: Unknown CAPTCHA type: {args.type}")
+            exit(1)
         
-        print(f"Token: {token}")
+        if token:
+            print(f"Token: {token}")
+        else:
+            print("Error: Failed to get token")
+            exit(1)
     except Exception as e:
         print(f"Error: {e}")
         exit(1)

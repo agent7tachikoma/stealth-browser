@@ -1,13 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-Stable Task Runner - Supports resume from breakpoint, timeout retry, and progress saving
+Stable Task Runner - FIXED
+Supports resume from breakpoint, timeout retry, and progress saving
+
+FIXES:
+- Removed shell=True security risk
+- Added support for list commands (not just strings)
+- Better error handling
 """
 import json
 import time
 import subprocess
 import sys
+import shlex
 from pathlib import Path
 from datetime import datetime
+from typing import Union, List
 
 TASK_DIR = Path.home() / '.openclaw' / 'tasks'
 TASK_DIR.mkdir(parents=True, exist_ok=True)
@@ -80,14 +88,26 @@ class TaskRunner:
         self.log(f'Task failed: {error}')
 
 
-def run_with_timeout(cmd, timeout=60, task_name=None):
-    """Run command with timeout and retry support"""
+def run_with_timeout(cmd: Union[str, List[str]], timeout=60, task_name=None, shell=False):
+    """
+    Run command with timeout and retry support
+    
+    FIXES:
+    - cmd can now be a list (safer) or string
+    - shell=False by default (security)
+    - If shell=True is needed, use with caution
+    """
     max_retries = 3
+    
+    # Convert string to list if not using shell
+    if isinstance(cmd, str) and not shell:
+        cmd = shlex.split(cmd)
+    
     for attempt in range(max_retries):
         try:
             result = subprocess.run(
                 cmd,
-                shell=True,
+                shell=shell,
                 capture_output=True,
                 text=True,
                 timeout=timeout,

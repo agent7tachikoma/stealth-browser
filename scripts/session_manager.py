@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Browser Session Manager
+Browser Session Manager - FIXED
 Handles cookie persistence, localStorage sync, and multi-profile management
 """
 
@@ -9,7 +9,7 @@ import time
 import sqlite3
 from pathlib import Path
 from datetime import datetime
-from typing import Optional, Dict, List, Any
+from typing import Optional, Dict, List, Any, Union
 
 SESSIONS_DIR = Path.home() / ".openclaw" / "browser-sessions"
 PROFILES_DIR = Path.home() / ".openclaw" / "browser-profiles"
@@ -48,7 +48,7 @@ class SessionManager:
         self.data["updated"] = datetime.now().isoformat()
         self.session_file.write_text(json.dumps(self.data, indent=2))
     
-    def set_cookies(self, cookies: Dict[str, Any], domain: str = None):
+    def set_cookies(self, cookies: Dict[str, Any], domain: Optional[str] = None):
         """Store cookies, optionally grouped by domain"""
         if domain:
             if "cookies_by_domain" not in self.data:
@@ -58,13 +58,13 @@ class SessionManager:
             self.data["cookies"] = cookies
         self.save()
     
-    def get_cookies(self, domain: str = None) -> Dict[str, Any]:
+    def get_cookies(self, domain: Optional[str] = None) -> Dict[str, Any]:
         """Get cookies, optionally for specific domain"""
         if domain and "cookies_by_domain" in self.data:
             return self.data["cookies_by_domain"].get(domain, {})
         return self.data.get("cookies", {})
     
-    def set_local_storage(self, ls_data: dict, origin: str = None):
+    def set_local_storage(self, ls_data: dict, origin: Optional[str] = None):
         """Store localStorage data"""
         if origin:
             if "localStorage_by_origin" not in self.data:
@@ -74,7 +74,7 @@ class SessionManager:
             self.data["localStorage"] = ls_data
         self.save()
     
-    def get_local_storage(self, origin: str = None) -> dict:
+    def get_local_storage(self, origin: Optional[str] = None) -> dict:
         """Get localStorage data"""
         if origin and "localStorage_by_origin" in self.data:
             return self.data["localStorage_by_origin"].get(origin, {})
@@ -100,33 +100,45 @@ class SessionManager:
     def import_from_browser(self, page, browser_type: str = "drission"):
         """Import cookies and localStorage from active browser page"""
         if browser_type == "drission":
-            self.data["cookies"] = page.cookies.as_dict()
+            try:
+                self.data["cookies"] = page.cookies.as_dict()
+            except Exception as e:
+                print(f"Warning: Could not import cookies: {e}")
             try:
                 ls = page.run_js("return JSON.stringify(localStorage);")
                 self.data["localStorage"] = json.loads(ls) if ls else {}
             except:
                 pass
-            self.data["metadata"]["url"] = page.url
-            self.data["metadata"]["title"] = page.title
+            try:
+                self.data["metadata"]["url"] = page.url
+                self.data["metadata"]["title"] = page.title
+            except:
+                pass
         else:  # selenium/undetected
             # Convert cookie list to dict
-            cookies = {}
-            for c in page.get_cookies():
-                cookies[c["name"]] = {
-                    "value": c["value"],
-                    "domain": c.get("domain"),
-                    "path": c.get("path"),
-                    "secure": c.get("secure"),
-                    "httpOnly": c.get("httpOnly")
-                }
-            self.data["cookies"] = cookies
+            try:
+                cookies = {}
+                for c in page.get_cookies():
+                    cookies[c["name"]] = {
+                        "value": c["value"],
+                        "domain": c.get("domain"),
+                        "path": c.get("path"),
+                        "secure": c.get("secure"),
+                        "httpOnly": c.get("httpOnly")
+                    }
+                self.data["cookies"] = cookies
+            except Exception as e:
+                print(f"Warning: Could not import cookies: {e}")
             try:
                 ls = page.execute_script("return JSON.stringify(localStorage);")
                 self.data["localStorage"] = json.loads(ls) if ls else {}
             except:
                 pass
-            self.data["metadata"]["url"] = page.current_url
-            self.data["metadata"]["title"] = page.title
+            try:
+                self.data["metadata"]["url"] = page.current_url
+                self.data["metadata"]["title"] = page.title
+            except:
+                pass
         
         self.save()
     
@@ -135,38 +147,50 @@ class SessionManager:
         if browser_type == "drission":
             # Set cookies
             for name, cookie_data in self.data.get("cookies", {}).items():
-                if isinstance(cookie_data, str):
-                    page.cookies.set({name: cookie_data})
-                else:
-                    page.cookies.set({name: cookie_data.get("value", "")})
+                try:
+                    if isinstance(cookie_data, str):
+                        page.cookies.set({name: cookie_data})
+                    else:
+                        page.cookies.set({name: cookie_data.get("value", "")})
+                except Exception as e:
+                    print(f"Warning: Could not set cookie {name}: {e}")
             
             # Set localStorage
             ls = self.data.get("localStorage", {})
             if ls:
                 for k, v in ls.items():
-                    v_escaped = json.dumps(v) if not isinstance(v, str) else f'"{v}"'
-                    page.run_js(f"localStorage.setItem('{k}', {v_escaped});")
+                    try:
+                        v_escaped = json.dumps(v) if not isinstance(v, str) else f'"{v}"'
+                        page.run_js(f"localStorage.setItem('{k}', {v_escaped});")
+                    except:
+                        pass
         else:  # selenium
             for name, cookie_data in self.data.get("cookies", {}).items():
                 try:
                     if isinstance(cookie_data, str):
                         page.add_cookie({"name": name, "value": cookie_data})
                     else:
-                        page.add_cookie({
+                        cookie_dict = {
                             "name": name,
                             "value": cookie_data.get("value", ""),
                             "domain": cookie_data.get("domain"),
                             "path": cookie_data.get("path", "/"),
                             "secure": cookie_data.get("secure", False)
-                        })
-                except:
-                    pass
+                        }
+                        # Remove None values
+                        cookie_dict = {k: v for k, v in cookie_dict.items() if v is not None}
+                        page.add_cookie(cookie_dict)
+                except Exception as e:
+                    print(f"Warning: Could not set cookie {name}: {e}")
             
             ls = self.data.get("localStorage", {})
             if ls:
                 for k, v in ls.items():
-                    v_escaped = json.dumps(v) if not isinstance(v, str) else f'"{v}"'
-                    page.execute_script(f"localStorage.setItem('{k}', {v_escaped});")
+                    try:
+                        v_escaped = json.dumps(v) if not isinstance(v, str) else f'"{v}"'
+                        page.execute_script(f"localStorage.setItem('{k}', {v_escaped});")
+                    except:
+                        pass
 
 
 def list_sessions() -> List[dict]:
